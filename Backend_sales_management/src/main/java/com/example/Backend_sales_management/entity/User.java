@@ -1,12 +1,15 @@
 package com.example.Backend_sales_management.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
 @Entity
 @Table(name = "users", uniqueConstraints = {
@@ -33,7 +36,11 @@ public class User implements UserDetails {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private Role role;
+    private Role role = Role.ROLE_USER;
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "createdBy")
+    private List<Sale> sales = new ArrayList<>();
 
     public User() {
     }
@@ -87,9 +94,25 @@ public class User implements UserDetails {
         this.role = role;
     }
 
+    public List<Sale> getSales() {
+        return sales;
+    }
+
+    public void setSales(List<Sale> sales) {
+        this.sales = sales;
+    }
+
+    @PrePersist
+    void prePersist() {
+        if (this.role == null) {
+            this.role = Role.ROLE_USER;
+        }
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(role.name()));
+        Role assignedRole = role == null ? Role.ROLE_USER : role;
+        return Collections.singletonList(new SimpleGrantedAuthority(assignedRole.name()));
     }
 
     @Override

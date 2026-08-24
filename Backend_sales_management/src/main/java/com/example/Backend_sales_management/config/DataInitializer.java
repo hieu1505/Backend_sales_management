@@ -7,6 +7,8 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -20,6 +22,8 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        repairMissingRoles();
+
         if (!userRepository.existsByUsername("admin")) {
             User admin = new User();
             admin.setUsername("admin");
@@ -28,6 +32,17 @@ public class DataInitializer implements CommandLineRunner {
             admin.setEmail("admin@example.com");
             admin.setRole(Role.ROLE_ADMIN);
             userRepository.save(admin);
+        }
+    }
+
+    private void repairMissingRoles() {
+        List<User> usersWithMissingRole = userRepository.findAll().stream()
+                .filter(user -> user.getRole() == null)
+                .peek(user -> user.setRole(Role.ROLE_USER))
+                .toList();
+
+        if (!usersWithMissingRole.isEmpty()) {
+            userRepository.saveAll(usersWithMissingRole);
         }
     }
 }
