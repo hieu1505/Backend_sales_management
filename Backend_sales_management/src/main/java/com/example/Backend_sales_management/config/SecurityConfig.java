@@ -1,5 +1,7 @@
-package com.example.Backend_sales_management.security;
+package com.example.Backend_sales_management.config;
 
+import com.example.Backend_sales_management.security.CustomUserDetailsService;
+import com.example.Backend_sales_management.security.JwtAuthenticationFilter;
 import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
