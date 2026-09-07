@@ -7,9 +7,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.List;
 
 @Entity
 @Table(name = "users", uniqueConstraints = {
@@ -34,9 +33,10 @@ public class User implements UserDetails {
     @Column(nullable = false, length = 120)
     private String email;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
-    private Role role = Role.ROLE_USER;
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "role", referencedColumnName = "name", nullable = false)
+    private Role role;
 
     @JsonIgnore
     @OneToMany(mappedBy = "createdBy")
@@ -102,17 +102,18 @@ public class User implements UserDetails {
         this.sales = sales;
     }
 
-    @PrePersist
-    void prePersist() {
-        if (this.role == null) {
-            this.role = Role.ROLE_USER;
-        }
-    }
-
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        Role assignedRole = role == null ? Role.ROLE_USER : role;
-        return Collections.singletonList(new SimpleGrantedAuthority(assignedRole.name()));
+        List<GrantedAuthority> authorities = new java.util.ArrayList<>();
+        if (role != null && role.getName() != null && !role.getName().isBlank()) {
+            authorities.add(new SimpleGrantedAuthority(role.getName()));
+            role.getPermissions().stream()
+                    .map(Permission::getCode)
+                    .filter(code -> code != null && !code.isBlank())
+                    .map(SimpleGrantedAuthority::new)
+                    .forEach(authorities::add);
+        }
+        return authorities;
     }
 
     @Override

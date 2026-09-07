@@ -31,7 +31,7 @@ public class JwtService {
     }
 
     public String generateToken(Role role, UserDetails userDetails) {
-        return generateToken(Map.of("role", role.name()), userDetails);
+        return generateToken(Map.of("role", role.getName()), userDetails);
     }
 
     private String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
@@ -84,8 +84,9 @@ public class JwtService {
 
     private String extractRole(UserDetails userDetails) {
         return userDetails.getAuthorities().stream()
-                .findFirst()
                 .map(authority -> authority.getAuthority())
-                .orElseThrow(() -> new IllegalStateException("User has no granted authority"));
+                .filter(authority -> authority != null && authority.startsWith("ROLE_"))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("User has no granted role authority"));
     }
 }

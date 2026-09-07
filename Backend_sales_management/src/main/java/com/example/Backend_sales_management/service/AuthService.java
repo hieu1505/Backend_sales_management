@@ -3,8 +3,11 @@ package com.example.Backend_sales_management.service;
 import com.example.Backend_sales_management.dto.AuthResponse;
 import com.example.Backend_sales_management.dto.LoginRequest;
 import com.example.Backend_sales_management.dto.RegisterRequest;
+import com.example.Backend_sales_management.entity.Permission;
 import com.example.Backend_sales_management.entity.Role;
 import com.example.Backend_sales_management.entity.User;
+import com.example.Backend_sales_management.repository.PermissionRepository;
+import com.example.Backend_sales_management.repository.RoleRepository;
 import com.example.Backend_sales_management.repository.UserRepository;
 import com.example.Backend_sales_management.security.JwtService;
 import jakarta.transaction.Transactional;
@@ -13,19 +16,29 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
     public AuthService(UserRepository userRepository,
+                       RoleRepository roleRepository,
+                       PermissionRepository permissionRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtService jwtService) {
         this.userRepository = userRepository;
+        this.roleRepository = roleRepository;
+        this.permissionRepository = permissionRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
@@ -45,7 +58,7 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setFullName(request.fullName());
         user.setEmail(request.email());
-        user.setRole(Role.ROLE_USER);
+        user.setRole(requiredRole("ROLE_USER"));
 
         User savedUser = userRepository.save(user);
         String token = jwtService.generateToken(savedUser);
@@ -57,7 +70,7 @@ public class AuthService {
                 savedUser.getUsername(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
-                savedUser.getRole().name()
+                savedUser.getRole().getName()
         );
     }
 
@@ -77,7 +90,12 @@ public class AuthService {
                 user.getUsername(),
                 user.getFullName(),
                 user.getEmail(),
-                user.getRole().name()
+                user.getRole().getName()
         );
+    }
+
+    private Role requiredRole(String roleName) {
+        return roleRepository.findByName(roleName)
+                .orElseThrow(() -> new IllegalStateException("Missing role: " + roleName));
     }
 }

@@ -1,6 +1,7 @@
 package com.example.Backend_sales_management.service;
 
 import com.example.Backend_sales_management.dto.CreateSaleRequest;
+import com.example.Backend_sales_management.dto.PageResponse;
 import com.example.Backend_sales_management.dto.SaleItemRequest;
 import com.example.Backend_sales_management.dto.SaleItemResponse;
 import com.example.Backend_sales_management.dto.SaleResponse;
@@ -13,6 +14,8 @@ import com.example.Backend_sales_management.repository.SaleRepository;
 import com.example.Backend_sales_management.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.security.core.Authentication;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -76,13 +79,18 @@ public class SaleService {
         return toResponse(savedSale);
     }
 
-    public List<SaleResponse> findMySales(Authentication authentication) {
-        return saleRepository.findByCreatedBy_UsernameOrderByCreatedAtDesc(authentication.getName())
-                .stream().map(SaleService::toResponse).toList();
+    @Transactional
+    public PageResponse<SaleResponse> findMySales(Authentication authentication, String search, Pageable pageable) {
+        String normalizedSearch = search == null ? "" : search.trim();
+        Page<Sale> page = saleRepository.findMySales(authentication.getName(), normalizedSearch, pageable);
+        return PageResponse.from(page.map(SaleService::toResponse));
     }
 
-    public List<SaleResponse> findAll() {
-        return saleRepository.findAll().stream().map(SaleService::toResponse).toList();
+    @Transactional
+    public PageResponse<SaleResponse> findAll(String search, Pageable pageable) {
+        String normalizedSearch = search == null ? "" : search.trim();
+        Page<Sale> page = saleRepository.findAllSales(normalizedSearch, pageable);
+        return PageResponse.from(page.map(SaleService::toResponse));
     }
 
     private static SaleResponse toResponse(Sale sale) {

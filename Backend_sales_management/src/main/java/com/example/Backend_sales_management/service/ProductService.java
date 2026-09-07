@@ -2,12 +2,13 @@ package com.example.Backend_sales_management.service;
 
 import com.example.Backend_sales_management.dto.ProductRequest;
 import com.example.Backend_sales_management.dto.ProductResponse;
+import com.example.Backend_sales_management.dto.PageResponse;
 import com.example.Backend_sales_management.entity.Product;
 import com.example.Backend_sales_management.repository.ProductRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class ProductService {
@@ -43,8 +44,18 @@ public class ProductService {
         return toResponse(productRepository.save(product));
     }
 
-    public List<ProductResponse> findAll() {
-        return productRepository.findAll().stream().map(ProductService::toResponse).toList();
+    public PageResponse<ProductResponse> findAll(String search, Pageable pageable) {
+        String normalizedSearch = search == null ? "" : search.trim();
+        Page<Product> page = normalizedSearch.isEmpty()
+                ? productRepository.findAll(pageable)
+                : productRepository.findByNameContainingIgnoreCaseOrBarcodeContainingIgnoreCaseOrDescriptionContainingIgnoreCase(
+                        normalizedSearch,
+                        normalizedSearch,
+                        normalizedSearch,
+                        pageable
+                );
+
+        return PageResponse.from(page.map(ProductService::toResponse));
     }
 
     public ProductResponse findById(Long id) {

@@ -6,6 +6,9 @@ import com.example.Backend_sales_management.dto.RegisterRequest;
 import com.example.Backend_sales_management.service.AuthService;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,13 +28,27 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    @Operation(security = {})
+    @Operation(
+            security = {},
+            summary = "Register a new user",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Authentication payload",
+                            content = @Content(schema = @Schema(implementation = AuthResponse.class)))
+            }
+    )
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
     }
 
     @PostMapping("/login")
-    @Operation(security = {})
+    @Operation(
+            security = {},
+            summary = "Login and receive JWT",
+            responses = {
+                    @ApiResponse(responseCode = "200", description = "Authentication payload",
+                            content = @Content(schema = @Schema(implementation = AuthResponse.class)))
+            }
+    )
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
